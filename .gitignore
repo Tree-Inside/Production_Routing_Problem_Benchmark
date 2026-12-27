@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+my_instances/
+.DS_Store
+~$*.xlsx
