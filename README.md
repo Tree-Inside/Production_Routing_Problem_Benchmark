@@ -2,8 +2,6 @@
 
 This repository provides 625 benchmark instances of the production-routing problem with backorders and sequence-dependent setup times (PRPBSDST). The [generator](generate_instances.py) follows the instance generation rules in Section 4 of the paper.
 
-The [published runs](results/) used the same seeds and problem sizes as the [benchmark instances](instances/), but the input values differ, including demand and setup times.
-
 [日本語版 README](README.ja.md) · [Experimental settings and results](results/README.md)
 
 ## Computational environment for the published runs
