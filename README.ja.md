@@ -1,8 +1,19 @@
 # バックオーダと順序依存型段取り時間を考慮した多品目生産配送計画問題のベンチマーク
 
-バックオーダと順序依存型段取り時間を考慮した多品目生産配送計画問題（PRPBSDST）の問題例 625 問と、その問題例を使った TP 法（3 段解法）・MIP 法（Gurobi）の実験結果を収録しています。
+バックオーダと順序依存型段取り時間を考慮した多品目生産配送計画問題（PRPBSDST）の問題例 625 問と計算結果を収録しています。各問題例に 3 段解法（TP 法）の 3 条件と、混合整数計画モデルを一括求解する方法（MIP 法）を適用しました。
 
 [English README](README.md) · [実験条件と集計結果](results/README.ja.md)
+
+## 計算環境
+
+| 項目 | 仕様 |
+|---|---|
+| CPU | Intel Core Ultra 9 285K（24 コア） |
+| メモリ | 64 GB |
+| OS | Ubuntu 26.04 LTS |
+| 使用言語 | Python 3.11 |
+| MIP ソルバー | Gurobi Optimizer 13.0.3 |
+| Python インターフェース | gurobipy 13.0.3 |
 
 ## 収録データ
 
@@ -10,12 +21,12 @@
 |---|---|
 | [問題例](instances/)・[一覧](instances/index.csv) | 1 問につき 1 ファイルの JSON と、シード・規模・車両台数の一覧 |
 | [実験結果の CSV](results/runs.csv) | 各問題例に対する TP 法 3 条件と MIP 法の計 2,500 件 |
-| [Excel 原本（v4）](results/PRPBSDST_results_v4.xlsx) | 実験条件、シード別の結果、相対誤差と統計量 |
+| [実験結果（Excel）](results/PRPBSDST_results_v4.xlsx) | 実験条件、シード別の結果、相対誤差と統計量 |
 | [生成プログラム](generate_instances.py) | 実験に使った問題例と同じ生成規則を実装した Python スクリプト |
 
 ## 問題例と実験結果を読み込む
 
-CSV の `instance` は JSON の `name` と一致します。同じファイル名でパラメータの異なる問題例があるため、比較にはこのリポジトリの [`instances/`](instances/) を使用してください。次の例ではファイルの SHA-256 を照合し、TP 法の 3 条件と MIP 法の上界値と計算時間（秒）を表示します。
+CSV の `instance` は JSON の `name` に対応します。次の例では、問題例の SHA-256 を照合し、TP 法の 3 条件と MIP 法の上界値および計算時間（秒）を表示します。
 
 ```python
 import csv
@@ -80,8 +91,7 @@ for r in runs:
 
 ## 生成規則
 
-乱数は Python 標準の `random`（メルセンヌ・ツイスタ）をシードで初期化し、次の順に引きます。
-順番を変えると別のインスタンスになるので、再実装する場合は `generate_instances.py` の順番に従ってください。
+生成プログラムは Python 標準の `random`（メルセンヌ・ツイスタ）を各シードで初期化し、次の順にパラメータを生成します。
 
 1. 拠点 0..n の座標を [0, 100] の一様乱数で (x, y) の順に引く。その後、工場（拠点 0）の座標を中心 (50, 50) に置き換える
 2. `C_lm` = 座標間のユークリッド距離を Python の `round`（偶数丸め）で整数にした値
@@ -101,22 +111,14 @@ for r in runs:
 - 保管容量: `U_l = Σ_ijl d_ijl / (t·n·θ)`（顧客 l = 1..n。1 期 1 顧客あたりの平均需要を θ で割った値）
 - 車両台数: `|K| = ⌈Σ_ijl d_ijl / (t·Q·ρ)⌉`
 
-小数のパラメータは、本来の値で保存しています（例: `3 × 0.1` は `0.30000000000000004` ではなく `0.3`）。
-
 ### 再生成
 
 ```bash
 pip install -r requirements.txt
-python generate_instances.py --jobs 4 --out my_instances  # 625 問を別フォルダに再生成
+python generate_instances.py --out my_instances  # 625 問を別フォルダに再生成
 python generate_instances.py --seeds 7 --items 30 --periods 10 --customers 60 --out my_instances/custom   # 別の規模
 ```
 
-z_AP を求める割当問題は、オープンソースのソルバー [HiGHS](https://highs.dev/) で、0-1 変数と割当制約を持つモデルとして解きます。
-数値実験では同じモデルを Gurobi で解いていました。使うのは最適値だけなので、どちらのソルバーでも同じインスタンスになります。
-最大の規模（μ = t = 25）では、変数は約 46 万個です。
-
-## 収録範囲
-
-TP 法と MIP 法の求解プログラムは含みません。問題例の生成と、記録された結果の読み込みは Gurobi なしで行えます。
+数値実験では Gurobi を使用しました。公開用の生成プログラムは、生産能力の算出に用いる割当問題を [HiGHS](https://highs.dev/) で解き、その最適値 z_AP を使用します。
 
 [ライセンス](LICENSE)

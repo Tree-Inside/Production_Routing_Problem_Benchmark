@@ -1,18 +1,11 @@
 """PRPBSDST ベンチマークインスタンスの生成。
 
-数値実験で用いたインスタンス生成 (three_phase_method/data_generator.py の
-PRPDataGenerator_VehicleIndex) と同じ乱数列・同じ規則でパラメータを作り、
-1 インスタンス 1 ファイルの JSON として書き出す。
-
-元の実装との違いは次の 1 点だけで、生成されるデータは同一である
-(verify_against_experiment.py で全インスタンスを照合済み)。
-  - 生産能力 R の算出に使う割当問題 (AP) を、Gurobi ではなくオープンソースの
-    ソルバー HiGHS で解く。定式化は元の実装と同じ (0-1 変数・割当制約・最大化)。
-    AP は最適値だけを使うので、最適解が複数あっても R は変わらない。
+指定した乱数シード、品目数、期間数、顧客数から問題例を生成し、
+各問題例を JSON ファイルに、一覧を index.csv に出力する。
+生産能力 R の算出に用いる割当問題 (AP) は HiGHS で解く。
 
 使い方:
     python generate_instances.py                      # 既定の 625 インスタンスを instances/ に出力
-    python generate_instances.py --jobs 6             # 6 プロセスで並列に生成
     python generate_instances.py --seeds 1 --items 5 --periods 5 --customers 10
     python generate_instances.py --out my_dir
 
@@ -39,7 +32,7 @@ DEFAULT_ITEMS = [5, 10, 15, 20, 25]        # μ: 品目数
 DEFAULT_PERIODS = [5, 10, 15, 20, 25]      # t: 期間数
 DEFAULT_CUSTOMERS = [10, 20, 30, 40, 50]   # n: 顧客数
 
-# 生成の定数 (元の実装の既定値)
+# 生成に用いる定数
 GRID_SIZE = 100.0   # 顧客を配置する正方形の一辺
 PHI = 0.8           # 生産効率 (生産能力 R の算出に使用)
 RHO = 0.8           # 積載効率 (車両台数 K の算出に使用)
@@ -52,14 +45,14 @@ def solve_ap(s: List[List[int]], m: int, t: int) -> float:
 
     ノード (i, j) (品目 i = 0..m, 期 j = 0..t) の各組 (u, v) に 0-1 変数 y_uv を置き、
     各ノードから 1 本出て 1 本入る (割当制約) 条件の下で、段取り時間 s の合計を最大化する。
-    u = v (自己ループ) も変数に含む。元の実装 (Gurobi) と同じ定式化。
+    u = v (自己ループ) も変数に含む。
     """
     V = [(i, j) for i in range(m + 1) for j in range(t + 1)]
     nV = len(V)
     S = np.array([[s[u[0]][v[0]] for v in V] for u in V], dtype=float)
     h = highspy.Highs()
     h.setOptionValue("output_flag", False)
-    h.setOptionValue("threads", 1)                # 並列化はプロセス単位 (--jobs) で行う。結果には影響しない
+    h.setOptionValue("threads", 1)
     y = h.addBinaries(nV, nV)                     # y[u, v] = 1: ノード u からノード v へ
     for u in range(nV):
         h.addConstr(y[u, :].sum() == 1)           # 各ノードから 1 本出る
@@ -73,9 +66,9 @@ def solve_ap(s: List[List[int]], m: int, t: int) -> float:
 
 
 def generate(num_items: int, num_periods: int, num_customers: int, seed: int) -> Dict:
-    """1 インスタンスを生成する。乱数を引く順番は元の実装と同一でなければならない。"""
+    """指定した規模とシードから 1 インスタンスを生成する。"""
     m, t, n = num_items, num_periods, num_customers
-    rng = random.Random(seed)            # 元の実装の random.seed(seed) と同じ乱数列
+    rng = random.Random(seed)
     M = range(1, m + 1)                  # 品目 1..m
     T = range(1, t + 1)                  # 期 1..t
     N = range(1, n + 1)                  # 顧客 1..n
@@ -152,7 +145,7 @@ def main(argv: List[str] | None = None) -> None:
     p.add_argument("--periods", type=int, nargs="+", default=DEFAULT_PERIODS)
     p.add_argument("--customers", type=int, nargs="+", default=DEFAULT_CUSTOMERS)
     p.add_argument("--out", type=Path, default=Path(__file__).resolve().parent / "instances")
-    p.add_argument("--jobs", type=int, default=1, help="並列に生成するプロセス数 (HiGHS は各プロセス 1 スレッドで動く)")
+    p.add_argument("--jobs", type=int, default=1, help="問題例の生成に使用するプロセス数")
     args = p.parse_args(argv)
 
     args.out.mkdir(parents=True, exist_ok=True)

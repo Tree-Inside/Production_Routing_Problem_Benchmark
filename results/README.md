@@ -1,43 +1,70 @@
-# TP and MIP results
+# Computational results for TP and MIP
 
-[日本語](README.ja.md) · [Benchmark overview](../README.md)
+[日本語](README.ja.md) · [Benchmark overview](../README.md) · [Instance index](../instances/index.csv) · [CSV](runs.csv) · [Excel](PRPBSDST_results_v4.xlsx)
 
-[CSV (2,500 runs)](runs.csv) · [Original workbook (v4, Japanese)](PRPBSDST_results_v4.xlsx) · [Instance index](../instances/index.csv)
+The benchmark comprises 125 combinations of item, period and customer counts, each generated with five random seeds. The experiments compared three configurations of the three-phase method (TP) and a monolithic mixed-integer programming formulation (MIP) on the same 625 instances, for a total of 2,500 runs.
 
-Each CSV row represents one instance and method. The workbook reports objectives and times in `seed=1` through `seed=5`, comparisons in `相対誤差`, and statistics by seed and problem size in `誤差統計`.
+## Computational environment
+
+| Component | Specification |
+|---|---|
+| CPU | Intel Core Ultra 9 285K (24 cores) |
+| Memory | 64 GB |
+| Operating system | Ubuntu 26.04 LTS |
+| Programming language | Python 3.11 |
+| MIP solver | Gurobi Optimizer 13.0.3 |
+| Python interface | gurobipy 13.0.3 |
+
+## Solution methods and stopping rules
+
+The three TP configurations differ in their phase 1 stopping rules. Phases 2 and 3 use the same rules across configurations. The MIP method solves the AllStrong formulation in a single Gurobi model.
+
+| Method | Phase | Stopping rule |
+|---|---|---|
+| TP-C1 | 1 | Relative gap < 0.05 or 300 s |
+| TP-C2 | 1 | Relative gap < 0.03 or 600 s |
+| TP-C3 | 1 | Relative gap < 0.01 or 1,200 s |
+| All TP configurations | 2 | Relative gap < 0.03 or 600 s |
+| All TP configurations | 3 | Optimality |
+| MIP | Full model | Optimality or 3,600 s |
+
+Total TP time is the sum of the preprocessing time for the homogeneous clustering problem (HCP), measured separately for each instance, and the times for phases 1–3. For the HCP and each phase, the wall-clock measurement starts with Gurobi environment and model creation and ends when optimization finishes.
 
 ## Results
 
-The experiments compared three settings of the three-phase method (TP) with a monolithic mixed-integer program solved by Gurobi (MIP) across 5 seeds and 125 problem sizes. Each method found a feasible solution for all 625 instances.
+All four configurations produced feasible solutions for all 625 instances. The last column counts instances for which TP obtained a lower objective value in less time than MIP.
 
-| Method | Stopping rule (phase 1 for TP) | Median time (s) | Mean δ | Better objective and faster than MIP |
-|---|---|---:|---:|---:|
-| TP-C1 | Gap < 0.05 or 300 s | 33.19 | 47.56% | 453 / 625 |
-| TP-C2 | Gap < 0.03 or 600 s | 174.25 | 48.38% | 454 / 625 |
-| TP-C3 | Gap < 0.01 or 1,200 s | 1,203.41 | 48.79% | 454 / 625 |
-| MIP | Optimality or 3,600 s | 3,600.00 | — | — |
+| Method | Median time (s) | Mean improvement δ | Lower objective and shorter time |
+|---|---:|---:|---:|
+| TP-C1 | 33.19 | 47.56% | 453 / 625 |
+| TP-C2 | 174.25 | 48.38% | 454 / 625 |
+| TP-C3 | 1,203.41 | 48.79% | 454 / 625 |
+| MIP | 3,600.00 | — | — |
 
-δ measures improvement relative to the MIP incumbent on the same instance. Positive values favor TP and negative values favor MIP. The table reports the arithmetic mean over all 625 instances. When MIP reaches its time limit, the incumbent can still be far from optimal.
+Let $z_U$ and $z_L$ denote the upper and lower bounds. The MIP relative gap $\varepsilon$ and the relative improvement $\delta$ of TP over the final MIP incumbent are
 
-## CSV columns
+$$
+\varepsilon = \frac{\lvert z_U^{\mathrm{MIP}} - z_L^{\mathrm{MIP}} \rvert}{\lvert z_U^{\mathrm{MIP}} \rvert},
+\qquad
+\delta = \frac{z_U^{\mathrm{MIP}} - z_U^{\mathrm{TP}}}{z_U^{\mathrm{MIP}}}.
+$$
 
-| Column | Meaning |
+A positive $\delta$ indicates a lower objective value for TP. Mean improvement is the arithmetic mean of $\delta$ across the 625 instances for each TP configuration.
+
+## Data format
+
+Each [CSV](runs.csv) row represents one instance and method configuration. The [Excel workbook](PRPBSDST_results_v4.xlsx) contains results by seed, relative differences and summary statistics by seed and problem size.
+
+| CSV column | Definition |
 |---|---|
-| `instance` | [JSON filename](../instances/) without its extension. Together with `method`, this identifies a row. |
-| `instance_sha256` | SHA-256 digest of the corresponding JSON file. Use it to check the exact input for a run. |
+| `instance` | [Instance filename](../instances/) without the JSON extension |
 | `seed`, `num_items`, `num_periods`, `num_customers`, `num_vehicles` | Random seed, items μ, periods t, customers n and vehicle count |
 | `method` | `TP-C1`, `TP-C2`, `TP-C3` or `MIP` |
-| `upper_bound` | Objective value of the feasible solution found (upper bound z_U). Smaller is better. |
-| `lower_bound`, `mip_gap` | MIP lower bound z_L and relative gap ε = abs(z_U − z_L) / abs(z_U) |
-| `delta` | Relative improvement for TP, δ = (z_U(MIP) − z_U(TP)) / z_U(MIP) |
-| `time_total_s` | Total time in seconds. For TP this includes preprocessing and all three phases. |
-| `time_hcp_s`, `time_stage1_s`, `time_stage2_s`, `time_stage3_s` | TP preprocessing (homogeneous clustering problem, HCP) and phase times in seconds |
+| `upper_bound` | Objective value of the feasible solution (upper bound) |
+| `lower_bound`, `mip_gap` | MIP lower bound and relative gap ε |
+| `delta` | Relative improvement δ of TP over the MIP incumbent |
+| `time_total_s` | Total computation time in seconds |
+| `time_hcp_s`, `time_stage1_s`, `time_stage2_s`, `time_stage3_s` | Time in seconds for the HCP and each of the three TP phases |
+| `instance_sha256` | SHA-256 digest of the corresponding JSON file |
 
-Blank fields do not apply to the method. Both `mip_gap` and `delta` are fractions, so `0.05` means 5%. The CSV preserves the values in the workbook's per-seed and `相対誤差` sheets. Bounds and times have two decimal places, except HCP times, which have four. Ratios have four decimal places. Independent rounding can cause small differences when recomputing totals and ratios.
-
-## Experimental settings
-
-- **TP** (2026-11-06 to 2026-11-08) stopped phase 2 at a gap below 0.03 or after 600 seconds and solved phase 3 to optimality for all three settings. Version 4 uses the revised phase 2 setup-state variables for every seed and corrects phase 3 routing costs when a vehicle is unused.
-- **MIP** (2026-09-15 to 2026-09-21) used the AllStrong formulation. The workbook retains the v2 MIP runs because the formulation was unchanged. After a process failure, the MIP run for `PRPBSDST_s3_m10_t15_n10` was repeated on its own with four threads.
-- **Environment** included an Intel Core Ultra 9 285K (24 cores), 60 GB RAM and Gurobi 13.0.3. Six cases ran in parallel with four threads each, except for the single rerun.
-- **TP times** cover wall-clock time from Gurobi environment and model creation through the end of optimization. HCP times were remeasured under the same conditions. Solutions may vary between runs when a time limit is reached.
+Ratios are stored as fractions (0.05 represents 5%). Blank fields indicate metrics that do not apply to the method.

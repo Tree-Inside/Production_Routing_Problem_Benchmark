@@ -4,18 +4,29 @@ This repository contains 625 instances of the production-routing problem with ba
 
 [日本語版 README](README.ja.md) · [Experimental settings and results](results/README.md)
 
+## Computational environment
+
+| Component | Specification |
+|---|---|
+| CPU | Intel Core Ultra 9 285K (24 cores) |
+| Memory | 64 GB |
+| Operating system | Ubuntu 26.04 LTS |
+| Programming language | Python 3.11 |
+| MIP solver | Gurobi Optimizer 13.0.3 |
+| Python interface | gurobipy 13.0.3 |
+
 ## Contents
 
 | File | Description |
 |---|---|
 | [Instances](instances/) and [index](instances/index.csv) | One JSON file per instance and a list of seeds, problem sizes and vehicle counts |
 | [Results CSV](results/runs.csv) | 2,500 runs covering three TP settings and one MIP run per instance |
-| [Original workbook (v4, Japanese)](results/PRPBSDST_results_v4.xlsx) | Experimental settings, results by seed, relative differences and statistics |
+| [Results workbook (Japanese)](results/PRPBSDST_results_v4.xlsx) | Experimental settings, results by seed, relative differences and statistics |
 | [Instance generator](generate_instances.py) | Python implementation of the generation rules used in the experiments |
 
 ## Read an instance and its results
 
-The CSV field `instance` matches the JSON field `name`. Use the [included instances](instances/) for comparisons because other datasets may use the same filenames for different parameters. The following example checks the SHA-256 digest of the input and prints the upper bound and time in seconds for each of the four runs.
+The CSV field `instance` matches the JSON field `name`. The following example checks the SHA-256 digest of the input and prints the upper bound and time in seconds for each of the four runs.
 
 ```python
 import csv
@@ -80,7 +91,7 @@ Each file is a single JSON object. Arrays are 0-indexed and map to the model ind
 
 ## Generation rules
 
-Random numbers come from Python's standard `random` module (Mersenne Twister) seeded with the instance seed, drawn in the order below. Drawing them in a different order produces different instances, so a re-implementation must follow the order in `generate_instances.py`.
+The generator initializes Python's `random` module (Mersenne Twister) with the instance seed and generates parameters in the following order.
 
 1. Coordinates (x, y) of sites 0..n, uniform on [0, 100]. After drawing the coordinates, move the plant (site 0) to the center (50, 50).
 2. `C_lm` = Euclidean distance rounded with Python's `round` (round half to even)
@@ -99,20 +110,14 @@ The remaining parameters use φ = 0.8, θ = 0.8 and ρ = 0.8.
 - Storage capacity: `U_l = Σ_ijl d_ijl / (t·n·θ)` for customers l = 1..n (average demand per customer per period divided by θ)
 - Number of vehicles: `|K| = ⌈Σ_ijl d_ijl / (t·Q·ρ)⌉`
 
-Decimal parameters are stored as their intended values (e.g. `3 × 0.1` is stored as `0.3`, not `0.30000000000000004`).
-
 ### Regenerating the instances
 
 ```bash
 pip install -r requirements.txt
-python generate_instances.py --jobs 4 --out my_instances  # regenerate all 625 instances separately
+python generate_instances.py --out my_instances  # regenerate all 625 instances separately
 python generate_instances.py --seeds 7 --items 30 --periods 10 --customers 60 --out my_instances/custom   # other sizes
 ```
 
-The generator solves the assignment problem for z_AP with the open-source solver [HiGHS](https://highs.dev/) as a 0-1 model with assignment constraints. The experiments used Gurobi for the same model. Both solvers give the same inputs because only the optimal value is used. At the largest size (μ = t = 25), the model has about 460,000 variables.
-
-## Scope
-
-The TP and MIP solver implementations are not included. You can generate instances and read the recorded results without Gurobi.
+The computational experiments used Gurobi. The published instance generator uses [HiGHS](https://highs.dev/) to solve the assignment problem for z_AP, which determines production capacity.
 
 [License](LICENSE)
