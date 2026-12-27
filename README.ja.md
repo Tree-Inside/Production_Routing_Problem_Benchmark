@@ -2,7 +2,7 @@
 
 バックオーダと順序依存型段取り時間を考慮した多品目生産配送計画問題（PRPBSDST）の問題例を 625 題収録しています。[生成プログラム 2.0](generate_instances.py) は、論文第 4 章の条件に従って問題例を作成します。
 
-[公開済みの計算結果](results/) 2,500 件に対応するのは、[**バージョン 1.0 の問題例**](https://github.com/Tree-Inside/Production_Routing_Problem_Benchmark/tree/f05a2d1bfa8af94401cf81d6cb1c075a10b38a6e/instances)です。[現在の問題例](instances/) はバージョン 2.0 です。両版でファイル名は共通ですが、入力値は異なります。各 JSON の `generator_version` で版を確認できます。
+[公開済みの計算結果](results/) 2,500 件に対応するのは、**バージョン 1.0 の問題例**です。[現在の問題例](instances/) はバージョン 2.0 です。両版でファイル名は共通ですが、入力値は異なります。各 JSON の `generator_version` で版を確認できます。
 
 [English README](README.md) · [実験条件と集計結果](results/README.ja.md)
 

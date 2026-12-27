@@ -2,7 +2,7 @@
 
 This repository provides 625 benchmark instances of the production-routing problem with backorders and sequence-dependent setup times (PRPBSDST). [Generator 2.0](generate_instances.py) follows the instance generation rules in Section 4 of the paper.
 
-The 2,500 runs in [results/](results/) correspond to the [**version 1.0 instances**](https://github.com/Tree-Inside/Production_Routing_Problem_Benchmark/tree/f05a2d1bfa8af94401cf81d6cb1c075a10b38a6e/instances). The [current instances](instances/) use version 2.0. Both sets use the same filenames for the same seeds and problem sizes, but the input values differ. The JSON field `generator_version` identifies each version.
+The 2,500 runs in [results/](results/) correspond to the **version 1.0 instances**. The [current instances](instances/) use version 2.0. Both sets use the same filenames for the same seeds and problem sizes, but the input values differ. The JSON field `generator_version` identifies each version.
 
 [日本語版 README](README.ja.md) · [Experimental settings and results](results/README.md)
 
