@@ -1,10 +1,12 @@
 # PRPBSDST benchmark instances and computational results
 
-This repository contains 625 instances of the production-routing problem with backorders and sequence-dependent setup times (PRPBSDST), together with results for the three-phase method (TP) and a mixed-integer programming formulation solved by Gurobi (MIP).
+This repository provides 625 benchmark instances of the production-routing problem with backorders and sequence-dependent setup times (PRPBSDST). [Generator 2.0](generate_instances.py) follows the instance generation rules in Section 4 of the paper.
+
+The 2,500 runs in [results/](results/) correspond to the [**version 1.0 instances**](https://github.com/Tree-Inside/Production_Routing_Problem_Benchmark/tree/f05a2d1bfa8af94401cf81d6cb1c075a10b38a6e/instances). The [current instances](instances/) use version 2.0. Both sets use the same filenames for the same seeds and problem sizes, but the input values differ. The JSON field `generator_version` identifies each version.
 
 [日本語版 README](README.ja.md) · [Experimental settings and results](results/README.md)
 
-## Computational environment
+## Computational environment for the published runs
 
 | Component | Specification |
 |---|---|
@@ -20,30 +22,35 @@ This repository contains 625 instances of the production-routing problem with ba
 | File | Description |
 |---|---|
 | [Instances](instances/) and [index](instances/index.csv) | One JSON file per instance and a list of seeds, problem sizes and vehicle counts |
-| [Results CSV](results/runs.csv) | 2,500 runs covering three TP settings and one MIP run per instance |
+| [Results CSV](results/runs.csv) | 2,500 runs covering three TP settings and one MIP run per version 1.0 instance |
 | [Results workbook (Japanese)](results/PRPBSDST_results_v4.xlsx) | Experimental settings, results by seed, relative differences and statistics |
-| [Instance generator](generate_instances.py) | Python implementation of the generation rules used in the experiments |
+| [Instance generator](generate_instances.py) | Python script that generates version 2.0 instances using the rules in Section 4 of the paper |
 
-## Read an instance and its results
+## Read a version 2.0 instance
 
-The CSV field `instance` matches the JSON field `name`. The following example checks the SHA-256 digest of the input and prints the upper bound and time in seconds for each of the four runs.
+Run the examples from the repository root. The first example prints the generator version, the number of vehicles and the available production time in the first period.
 
 ```python
-import csv
-import hashlib
 import json
 from pathlib import Path
 
-name = "PRPBSDST_s1_m5_t5_n10"
-data = Path(f"instances/{name}.json").read_bytes()
-instance = json.loads(data)
-with open("results/runs.csv", encoding="utf-8", newline="") as f:
-    runs = [r for r in csv.DictReader(f) if r["instance"] == instance["name"]]
+path = Path("instances/PRPBSDST_s1_m5_t5_n10.json")
+instance = json.loads(path.read_text(encoding="utf-8"))
+print(instance["generator_version"], instance["num_vehicles"], instance["production_capacity"][0])
+```
 
-assert len(runs) == 4
-assert all(r["instance_sha256"] == hashlib.sha256(data).hexdigest() for r in runs)
-for r in runs:
-    print(r["method"], r["upper_bound"], r["time_total_s"])
+## Read the published results for version 1.0
+
+For each version 1.0 instance, the CSV reports results for three settings of the three-phase method (TP) and one run of the mixed-integer programming formulation (MIP). This example prints the method, upper bound and total time in seconds for the four runs.
+
+```python
+import csv
+
+name = "PRPBSDST_s1_m5_t5_n10"
+with open("results/runs.csv", encoding="utf-8", newline="") as f:
+    for row in csv.DictReader(f):
+        if row["instance"] == name:
+            print(row["method"], row["upper_bound"], row["time_total_s"])
 ```
 
 ## Instance set
@@ -72,7 +79,7 @@ Each file is a single JSON object. Arrays are 0-indexed and map to the model ind
 | `name` | string | | Instance name |
 | `generator_version` | string | | Generator version |
 | `seed`, `num_items`, `num_periods`, `num_customers` | int | | Seed, μ, t, n |
-| `num_vehicles` | int | \|K\| | Number of vehicles |
+| `num_vehicles` | int | κ | Number of vehicles |
 | `vehicle_capacity` | int | Q | Capacity of each vehicle (identical vehicles) |
 | `production_capacity` | [t] | R_j | Production capacity (time) in period j |
 | `production_cost` | [μ] | e_i | Unit production cost of item i |
@@ -85,39 +92,54 @@ Each file is a single JSON object. Arrays are 0-indexed and map to the model ind
 | `setup_time` | [μ+1][μ+1] | s_ii' | Setup time from item i to item i' (0 = dummy item) |
 | `demand` | [μ][t][n] | d_ijl | Demand of item i at customer l in period j |
 | `storage_capacity` | [n+1] | U_l | Storage capacity at customer l (index 0 is unused) |
-| `coordinates` | [n+1][2] | | Site coordinates (0 = plant, at the center of a 100 × 100 square) |
-| `travel_cost` | [n+1][n+1] | C_lm | Symmetric travel cost from site l to m (Euclidean distance rounded to an integer, zero diagonal) |
-| `ap_optimal_value` | number | z_AP | Optimal value of the assignment problem used to set R (for reference) |
+| `coordinates` | [n+1][2] | | Integer coordinates of each site (plant at (50, 50)) |
+| `travel_cost` | [n+1][n+1] | C_lm | Symmetric travel cost from site l to m (Euclidean distance rounded up to an integer, zero diagonal) |
+| `ap_optimal_value` | int | z_AP | Optimal value of the assignment problem used to set R (for reference) |
 
 ## Generation rules
 
-The generator initializes Python's `random` module (Mersenne Twister) with the instance seed and generates parameters in the following order.
+For each instance, version 2.0 initializes Python's `random.Random(seed)`. The steps below follow the order in which the generator draws random numbers. Both endpoints of each integer range are included.
 
-1. Coordinates (x, y) of sites 0..n, uniform on [0, 100]. After drawing the coordinates, move the plant (site 0) to the center (50, 50).
-2. `C_lm` = Euclidean distance rounded with Python's `round` (round half to even)
-3. `e_i` = randint(1, 10) × 0.01, for each item
-4. `h_il` = randint(1, 10) × 0.01, for each item i and site l = 0..n
-5. `b_il` = randint(1, 10) × 0.05, same order
-6. `c_ii'` = randint(1, 50) × 0.1 for i, i' = 0..μ. Set diagonal entries to 0 without drawing.
-7. `s_ii'` = randint(1, 50), same order
-8. `d_ijl` = randint(0, ⌊300 / n⌋), in the order item i → period j → customer l
-9. `a_i = r_i = w_i = 1`, `Q = 1000`
+1. Draw integer coordinates `(x, y)` uniformly from `[0, 100] × [0, 100]` for sites `0…n` in order, drawing `x` first. Replace the depot coordinates with `(50, 50)`.
+2. Round the Euclidean distance between sites `l` and `m` up to an integer to obtain `C_lm`.
+3. Draw `e_i = randint(1, 10) × 0.01` in item order.
+4. Draw `h_il = randint(1, 10) × 0.01` in item order, then site order (`0…n`).
+5. Draw `b_il = randint(1, 10) × 0.05` in the same order. The model uses only customer entries.
+6. Draw `s_ii' = randint(1, 50)` for each ordered pair of distinct items in `0…μ`, including the dummy item. Set `s_ii = 0` without a draw.
+7. Set `c_ii' = 0.1 × s_ii'` using the setup time for the same ordered pair.
+8. Draw `d_ijl = randint(0, ⌊300 / μ⌋)` in order of item, period and customer. Here μ is the number of items.
+9. Set `a_i = r_i = w_i = 1` and `Q = 1000`.
 
-The remaining parameters use φ = 0.8, θ = 0.8 and ρ = 0.8.
+### Assignment problem (AP)
 
-- Production capacity: `R_j = ⌈(Σ_ijl a_i·d_ijl + z_AP) / (t·φ)⌉`, identical in all periods.
-  z_AP is the optimal value of an assignment problem over the nodes (i, j) (i = 0..μ, j = 0..t) that **maximizes** the total setup time s_ii' (each node has exactly one outgoing and one incoming arc). It is a worst-case allowance for setup time.
-- Storage capacity: `U_l = Σ_ijl d_ijl / (t·n·θ)` for customers l = 1..n (average demand per customer per period divided by θ)
-- Number of vehicles: `|K| = ⌈Σ_ijl d_ijl / (t·Q·ρ)⌉`
+The generator uses [HiGHS](https://highs.dev/) to compute `z_AP`, an upper bound on total setup time. The vertices are the dummy vertex `(0, 0)` and all item–period pairs `(i, j)` with `1 ≤ i ≤ μ` and `1 ≤ j ≤ t`. The assignment selects exactly one incoming and one outgoing arc at each vertex to maximize the sum of setup times. Only the four types of arcs in the paper's set $A^{\ast}$ are allowed.
+
+- From `(0, 0)` to any item in period 1.
+- Between distinct items in the same period.
+- From an item in period `j` to any item in period `j + 1`, including the same item.
+- From any item in period `t` to `(0, 0)`.
+
+### Capacity and fleet size
+
+The sums below cover all items, periods and customers. The generator rounds each quotient up to an integer.
+
+- Available production time in each period $j$ (Eq. 67) is $R_j = \left\lceil \frac{\sum_{i,j',l} a_i d_{ij'l} + z_{\mathrm{AP}}}{1.1t} \right\rceil$.
+- The number of vehicles (Eq. 75) is $\kappa = \left\lceil \frac{\sum_{i,j,l} d_{ijl}}{0.8tQ} \right\rceil$.
+- Storage capacity at each customer $l$ (Eq. 76) is $U_l = \left\lceil \frac{\sum_{i,j,l'} r_i d_{ijl'}}{0.8tn} \right\rceil$.
 
 ### Regenerating the instances
 
+Run the following commands from the repository root. By default the generator writes 625 JSON files and `index.csv` to `my_instances/`, leaving `instances/` unchanged. Use `--out` to choose another directory.
+
 ```bash
-pip install -r requirements.txt
-python generate_instances.py --out my_instances  # regenerate all 625 instances separately
-python generate_instances.py --seeds 7 --items 30 --periods 10 --customers 60 --out my_instances/custom   # other sizes
+python -m pip install -r requirements.txt
+python generate_instances.py
 ```
 
-The computational experiments used Gurobi. The published instance generator uses [HiGHS](https://highs.dev/) to solve the assignment problem for z_AP, which determines production capacity.
+To generate one instance of a different size, use the following command.
+
+```bash
+python generate_instances.py --seeds 7 --items 30 --periods 10 --customers 60 --out my_instances/custom
+```
 
 [License](LICENSE)
