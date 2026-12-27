@@ -89,40 +89,35 @@ Each file is a single JSON object. Arrays are 0-indexed and map to the model ind
 | `setup_time` | [μ+1][μ+1] | s_ii' | Setup time from item i to item i' (0 = dummy item) |
 | `demand` | [μ][t][n] | d_ijl | Demand of item i at customer l in period j |
 | `storage_capacity` | [n+1] | U_l | Storage capacity at customer l (index 0 is unused) |
-| `coordinates` | [n+1][2] | | Integer coordinates of each site (plant at (50, 50)) |
-| `travel_cost` | [n+1][n+1] | C_lm | Symmetric travel cost from site l to m (Euclidean distance rounded up to an integer, zero diagonal) |
-| `ap_optimal_value` | int | z_AP | Optimal value of the assignment problem used to set R (for reference) |
+| `coordinates` | [n+1][2] | | Coordinates of each site (plant at (50, 50)) |
+| `travel_cost` | [n+1][n+1] | C_lm | Symmetric travel cost from site l to m (Euclidean distance rounded to the nearest integer, zero diagonal) |
+| `ap_optimal_value` | number | z_AP | Optimal value of the assignment problem used to set R (for reference) |
 
 ## Generation rules
 
 For each instance, the generator initializes Python's `random.Random(seed)`. The steps below follow the order in which the generator draws random numbers. Both endpoints of each integer range are included.
 
-1. Draw integer coordinates `(x, y)` uniformly from `[0, 100] × [0, 100]` for sites `0…n` in order, drawing `x` first. Replace the depot coordinates with `(50, 50)`.
-2. Round the Euclidean distance between sites `l` and `m` up to an integer to obtain `C_lm`.
+1. Draw real-valued coordinates `(x, y)` uniformly from `[0, 100] × [0, 100]` for sites `0…n` in order, drawing `x` first. Replace the depot coordinates with `(50, 50)`.
+2. Round the Euclidean distance between sites `l` and `m` to the nearest integer to obtain `C_lm`.
 3. Draw `e_i = randint(1, 10) × 0.01` in item order.
 4. Draw `h_il = randint(1, 10) × 0.01` in item order, then site order (`0…n`).
 5. Draw `b_il = randint(1, 10) × 0.05` in the same order. The model uses only customer entries.
-6. Draw `s_ii' = randint(1, 50)` for each ordered pair of distinct items in `0…μ`, including the dummy item. Set `s_ii = 0` without a draw.
-7. Set `c_ii' = 0.1 × s_ii'` using the setup time for the same ordered pair.
-8. Draw `d_ijl = randint(0, ⌊300 / μ⌋)` in order of item, period and customer. Here μ is the number of items.
+6. Draw setup costs `c_ii' = randint(1, 50) × 0.1` for each ordered pair of distinct items in `0…μ`, including the dummy item. Set `c_ii = 0` without a draw.
+7. Draw setup times `s_ii' = randint(1, 50)` in the same order, independently of the setup costs. Set `s_ii = 0` without a draw.
+8. Draw `d_ijl = randint(0, ⌊300 / n⌋)` in order of item, period and customer. Here n is the number of customers.
 9. Set `a_i = r_i = w_i = 1` and `Q = 1000`.
 
 ### Assignment problem (AP)
 
-The generator uses [HiGHS](https://highs.dev/) to compute `z_AP`, an upper bound on total setup time. The vertices are the dummy vertex `(0, 0)` and all item–period pairs `(i, j)` with `1 ≤ i ≤ μ` and `1 ≤ j ≤ t`. The assignment selects exactly one incoming and one outgoing arc at each vertex to maximize the sum of setup times. Only the four types of arcs in the paper's set $A^{\ast}$ are allowed.
-
-- From `(0, 0)` to any item in period 1.
-- Between distinct items in the same period.
-- From an item in period `j` to any item in period `j + 1`, including the same item.
-- From any item in period `t` to `(0, 0)`.
+The generator uses [HiGHS](https://highs.dev/) to compute `z_AP`, an upper bound on total setup time. The vertices are all item–period pairs `(i, j)` with `0 ≤ i ≤ μ` and `0 ≤ j ≤ t`, including the dummy item 0 and period 0. The assignment selects exactly one incoming and one outgoing arc at each vertex to maximize the sum of setup times. An arc may join any pair of vertices, including a vertex and itself.
 
 ### Capacity and fleet size
 
-The sums below cover all items, periods and customers. The generator rounds each quotient up to an integer.
+The sums below cover all items, periods and customers. The generator rounds the available production time and the number of vehicles up to integers.
 
-- Available production time in each period $j$ (Eq. 67) is $R_j = \left\lceil \frac{\sum_{i,j',l} a_i d_{ij'l} + z_{\mathrm{AP}}}{1.1t} \right\rceil$.
-- The number of vehicles (Eq. 75) is $\kappa = \left\lceil \frac{\sum_{i,j,l} d_{ijl}}{0.8tQ} \right\rceil$.
-- Storage capacity at each customer $l$ (Eq. 76) is $U_l = \left\lceil \frac{\sum_{i,j,l'} r_i d_{ijl'}}{0.8tn} \right\rceil$.
+- Available production time in each period $j$ (Eq. 67) is $R_j = \left\lceil \frac{\sum_{i,j',l} a_i d_{ij'l} + z_{\mathrm{AP}}}{0.8t} \right\rceil$.
+- The number of vehicles (Eq. 74) is $\kappa = \left\lceil \frac{\sum_{i,j,l} d_{ijl}}{0.8tQ} \right\rceil$.
+- Storage capacity at each customer $l$ (Eq. 75) is $U_l = \frac{\sum_{i,j,l'} r_i d_{ijl'}}{0.8tn}$.
 
 ### Regenerating the instances
 
