@@ -1,8 +1,8 @@
 # バックオーダと順序依存型段取り時間を考慮した多品目生産配送計画問題のベンチマーク
 
-バックオーダと順序依存型段取り時間を考慮した多品目生産配送計画問題（PRPBSDST）の問題例を 625 題収録しています。[生成プログラム 2.0](generate_instances.py) は、論文第 4 章の条件に従って問題例を作成します。
+バックオーダと順序依存型段取り時間を考慮した多品目生産配送計画問題（PRPBSDST）の問題例を 625 題収録しています。[生成プログラム](generate_instances.py) は、論文第 4 章の条件に従って問題例を作成します。
 
-[公開済みの計算結果](results/) 2,500 件に対応するのは、**バージョン 1.0 の問題例**です。[現在の問題例](instances/) はバージョン 2.0 です。両版でファイル名は共通ですが、入力値は異なります。各 JSON の `generator_version` で版を確認できます。
+[数値実験](results/)に用いた問題例と[本リポジトリに収録した問題例](instances/)では、シードと問題規模は共通ですが、需要量や段取り時間などの入力値は異なります。
 
 [English README](README.md) · [実験条件と集計結果](results/README.ja.md)
 
@@ -22,13 +22,13 @@
 | ファイル | 内容 |
 |---|---|
 | [問題例](instances/)・[一覧](instances/index.csv) | 1 題につき 1 ファイルの JSON と、シード・規模・車両台数の一覧 |
-| [実験結果の CSV](results/runs.csv) | バージョン 1.0 の 625 題に対する TP 法 3 条件と MIP 法の計 2,500 件 |
+| [実験結果の CSV](results/runs.csv) | 625 題に対する TP 法 3 条件と MIP 法の計 2,500 件 |
 | [実験結果（Excel）](results/PRPBSDST_results_v4.xlsx) | 実験条件、シード別の結果、相対誤差と統計量 |
-| [生成プログラム](generate_instances.py) | 論文第 4 章の条件でバージョン 2.0 の問題例を生成する Python スクリプト |
+| [生成プログラム](generate_instances.py) | 論文第 4 章の条件で問題例を生成する Python スクリプト |
 
-## バージョン 2.0 の問題例を読み込む
+## 問題例を読み込む
 
-以下の例はリポジトリのルートで実行します。最初の例では、生成プログラムの版、配送車数、期間 1 の規定時間を表示します。
+以下の例はリポジトリのルートで実行します。最初の例では、配送車数と期間 1 の規定時間を表示します。
 
 ```python
 import json
@@ -36,12 +36,12 @@ from pathlib import Path
 
 path = Path("instances/PRPBSDST_s1_m5_t5_n10.json")
 instance = json.loads(path.read_text(encoding="utf-8"))
-print(instance["generator_version"], instance["num_vehicles"], instance["production_capacity"][0])
+print(instance["num_vehicles"], instance["production_capacity"][0])
 ```
 
-## バージョン 1.0 の問題例に対する計算結果を読み込む
+## 計算結果を読み込む
 
-CSV にはバージョン 1.0 の各問題例について、3 段階法（TP 法）を 3 条件で実行した結果と、混合整数計画モデルを一括で解く方法（MIP 法）の結果を収録しています。次の例では、4 件の計算結果について手法、上界値、総計算時間（秒）を表示します。
+CSV には実験に用いた各問題例について、3 段階法（TP 法）を 3 条件で実行した結果と、混合整数計画モデルを一括で解く方法（MIP 法）の結果を収録しています。次の例では、4 件の計算結果について手法、上界値、総計算時間（秒）を表示します。
 
 ```python
 import csv
@@ -77,7 +77,6 @@ with open("results/runs.csv", encoding="utf-8", newline="") as f:
 | キー | 形 | 記号 | 内容 |
 |---|---|---|---|
 | `name` | 文字列 | | 問題例名 |
-| `generator_version` | 文字列 | | 生成プログラムの版 |
 | `seed`, `num_items`, `num_periods`, `num_customers` | 整数 | | シード、μ、t、n |
 | `num_vehicles` | 整数 | κ | 車両台数 |
 | `vehicle_capacity` | 整数 | Q | 車両 1 台の積載容量（全車両共通） |
@@ -98,7 +97,7 @@ with open("results/runs.csv", encoding="utf-8", newline="") as f:
 
 ## 生成規則
 
-バージョン 2.0 では、問題例ごとに Python の `random.Random(seed)` を初期化し、以下の順にパラメータを定めます。一様整数乱数の範囲には両端の値を含みます。
+問題例ごとに Python の `random.Random(seed)` を初期化し、以下の順にパラメータを定めます。一様整数乱数の範囲には両端の値を含みます。
 
 1. 拠点 `0…n` の順に、座標 `(x, y)` を `[0, 100] × [0, 100]` の一様整数乱数で定めます。各拠点で `x`、`y` の順に乱数を引き、最後に供給点 0 の座標を `(50, 50)` に置き換えます。
 2. 拠点 `l` から拠点 `m` への配送費用 `C_lm` は、2 拠点間のユークリッド距離の小数点以下を切り上げた値です。

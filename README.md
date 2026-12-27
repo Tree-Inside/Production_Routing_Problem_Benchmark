@@ -1,8 +1,8 @@
 # PRPBSDST benchmark instances and computational results
 
-This repository provides 625 benchmark instances of the production-routing problem with backorders and sequence-dependent setup times (PRPBSDST). [Generator 2.0](generate_instances.py) follows the instance generation rules in Section 4 of the paper.
+This repository provides 625 benchmark instances of the production-routing problem with backorders and sequence-dependent setup times (PRPBSDST). The [generator](generate_instances.py) follows the instance generation rules in Section 4 of the paper.
 
-The 2,500 runs in [results/](results/) correspond to the **version 1.0 instances**. The [current instances](instances/) use version 2.0. Both sets use the same filenames for the same seeds and problem sizes, but the input values differ. The JSON field `generator_version` identifies each version.
+The [published runs](results/) used the same seeds and problem sizes as the [benchmark instances](instances/), but the input values differ, including demand and setup times.
 
 [日本語版 README](README.ja.md) · [Experimental settings and results](results/README.md)
 
@@ -22,13 +22,13 @@ The 2,500 runs in [results/](results/) correspond to the **version 1.0 instances
 | File | Description |
 |---|---|
 | [Instances](instances/) and [index](instances/index.csv) | One JSON file per instance and a list of seeds, problem sizes and vehicle counts |
-| [Results CSV](results/runs.csv) | 2,500 runs covering three TP settings and one MIP run per version 1.0 instance |
+| [Results CSV](results/runs.csv) | 2,500 runs covering three TP settings and one MIP run per experimental instance |
 | [Results workbook (Japanese)](results/PRPBSDST_results_v4.xlsx) | Experimental settings, results by seed, relative differences and statistics |
-| [Instance generator](generate_instances.py) | Python script that generates version 2.0 instances using the rules in Section 4 of the paper |
+| [Instance generator](generate_instances.py) | Python script that generates instances using the rules in Section 4 of the paper |
 
-## Read a version 2.0 instance
+## Read a benchmark instance
 
-Run the examples from the repository root. The first example prints the generator version, the number of vehicles and the available production time in the first period.
+Run the examples from the repository root. The first example prints the number of vehicles and the available production time in the first period.
 
 ```python
 import json
@@ -36,12 +36,12 @@ from pathlib import Path
 
 path = Path("instances/PRPBSDST_s1_m5_t5_n10.json")
 instance = json.loads(path.read_text(encoding="utf-8"))
-print(instance["generator_version"], instance["num_vehicles"], instance["production_capacity"][0])
+print(instance["num_vehicles"], instance["production_capacity"][0])
 ```
 
-## Read the published results for version 1.0
+## Read the published results
 
-For each version 1.0 instance, the CSV reports results for three settings of the three-phase method (TP) and one run of the mixed-integer programming formulation (MIP). This example prints the method, upper bound and total time in seconds for the four runs.
+For each instance used in the experiments, the CSV reports results for three settings of the three-phase method (TP) and one run of the mixed-integer programming formulation (MIP). This example prints the method, upper bound and total time in seconds for the four runs.
 
 ```python
 import csv
@@ -77,7 +77,6 @@ Each file is a single JSON object. Arrays are 0-indexed and map to the model ind
 | Key | Shape | Symbol | Description |
 |---|---|---|---|
 | `name` | string | | Instance name |
-| `generator_version` | string | | Generator version |
 | `seed`, `num_items`, `num_periods`, `num_customers` | int | | Seed, μ, t, n |
 | `num_vehicles` | int | κ | Number of vehicles |
 | `vehicle_capacity` | int | Q | Capacity of each vehicle (identical vehicles) |
@@ -98,7 +97,7 @@ Each file is a single JSON object. Arrays are 0-indexed and map to the model ind
 
 ## Generation rules
 
-For each instance, version 2.0 initializes Python's `random.Random(seed)`. The steps below follow the order in which the generator draws random numbers. Both endpoints of each integer range are included.
+For each instance, the generator initializes Python's `random.Random(seed)`. The steps below follow the order in which the generator draws random numbers. Both endpoints of each integer range are included.
 
 1. Draw integer coordinates `(x, y)` uniformly from `[0, 100] × [0, 100]` for sites `0…n` in order, drawing `x` first. Replace the depot coordinates with `(50, 50)`.
 2. Round the Euclidean distance between sites `l` and `m` up to an integer to obtain `C_lm`.
