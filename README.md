@@ -115,7 +115,7 @@ The generator uses [HiGHS](https://highs.dev/) to compute `z_AP`, an upper bound
 
 The sums below cover all items, periods and customers. The generator rounds the available production time and the number of vehicles up to integers.
 
-- Available production time in each period $j$ (Eq. 67) is $R_j = \left\lceil \frac{\sum_{i,j',l} a_i d_{ij'l} + z_{\mathrm{AP}}}{0.8t} \right\rceil$.
+- Available production time in each period $j$ (Eq. 67) is $R_j = \left\lceil \frac{\sum_{i,j',l} a_i d_{ij'l} + z_{\mathrm{AP}}}{1.1t} \right\rceil$. However, for the 625 instances provided here, it was calculated with $0.8t$ in the denominator.
 - The number of vehicles (Eq. 74) is $\kappa = \left\lceil \frac{\sum_{i,j,l} d_{ijl}}{0.8tQ} \right\rceil$.
 - Storage capacity at each customer $l$ (Eq. 75) is $U_l = \frac{\sum_{i,j,l'} r_i d_{ijl'}}{0.8tn}$.
 

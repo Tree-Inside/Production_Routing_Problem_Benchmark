@@ -115,7 +115,7 @@ with open("results/runs.csv", encoding="utf-8", newline="") as f:
 
 以下の総和は、すべての品目、期間、需要点にわたって求めます。規定時間と配送車数は、商の小数点以下を切り上げます。
 
-- 期間 $j$ の供給点の規定時間（式 67）は $R_j = \left\lceil \frac{\sum_{i,j',l} a_i d_{ij'l} + z_{\mathrm{AP}}}{0.8t} \right\rceil$ です。
+- 期間 $j$ の供給点の規定時間（式 67）は $R_j = \left\lceil \frac{\sum_{i,j',l} a_i d_{ij'l} + z_{\mathrm{AP}}}{1.1t} \right\rceil$ です。ただし、収録した 625 題の規定時間は、分母を $0.8t$ として算出しています。
 - 配送車数（式 74）は $\kappa = \left\lceil \frac{\sum_{i,j,l} d_{ijl}}{0.8tQ} \right\rceil$ です。
 - 需要点 $l$ の倉庫容量（式 75）は $U_l = \frac{\sum_{i,j,l'} r_i d_{ijl'}}{0.8tn}$ です。
 
