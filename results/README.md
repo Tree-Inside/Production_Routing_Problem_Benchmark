@@ -17,7 +17,7 @@ The benchmark comprises 125 combinations of item, period and customer counts, ea
 
 ## Solution methods and stopping rules
 
-The three TP configurations differ in their phase 1 stopping rules. Phases 2 and 3 use the same rules across configurations. The MIP method solves the AllStrong formulation in a single Gurobi model.
+The three TP configurations differ in their phase 1 stopping rules. Phases 2 and 3 use the same rules across configurations. The MIP method solves problem (P) of the paper in a single Gurobi model.
 
 | Method | Phase | Stopping rule |
 |---|---|---|
